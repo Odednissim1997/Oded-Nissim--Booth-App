@@ -22,6 +22,8 @@ function SettingsPanel() {
   const [oneTimeBudgets, setOneTimeBudgets] = useState<OneTimeBudget[]>([]);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [savingBudgets, setSavingBudgets] = useState(false);
+  const [savedBudgets, setSavedBudgets] = useState(false);
   const [loading, setLoading] = useState(true);
 
   // New category form
@@ -90,6 +92,18 @@ function SettingsPanel() {
       if (exists) return prev.map((s) => s.month_key === monthKey ? { ...s, oded_pct: pct, tomer_pct: 1 - pct } : s);
       return [...prev, { month_key: monthKey, oded_pct: pct, tomer_pct: 1 - pct }];
     });
+  };
+
+  const handleSaveBudgets = async () => {
+    setSavingBudgets(true);
+    await Promise.all(
+      categories.filter(c => c.type !== 'one_time').map((c) =>
+        supabase.from('categories').update({ monthly_budget_usd: c.monthly_budget_usd }).eq('id', c.id)
+      ),
+    );
+    setSavingBudgets(false);
+    setSavedBudgets(true);
+    setTimeout(() => setSavedBudgets(false), 2000);
   };
 
   const updateCatBudget = (id: string, budget: number) => {
@@ -253,32 +267,48 @@ function SettingsPanel() {
 
           {/* Monthly Fixed Budgets */}
           <section className="bg-white dark:bg-gray-800 rounded-xl p-4 shadow-sm">
-            <h2 className="font-semibold text-gray-800 dark:text-gray-100 mb-3">Monthly Budgets ($)</h2>
+            <div className="flex items-center justify-between mb-3">
+              <h2 className="font-semibold text-gray-800 dark:text-gray-100">Monthly Budgets ($)</h2>
+              <button
+                onClick={handleSaveBudgets}
+                disabled={savingBudgets}
+                className="flex items-center gap-1.5 px-3 py-1.5 bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white text-xs font-semibold rounded-lg transition-colors"
+              >
+                <Save className="w-3.5 h-3.5" />
+                {savingBudgets ? 'Saving...' : savedBudgets ? 'Saved ✓' : 'Save'}
+              </button>
+            </div>
             <div className="space-y-3">
               {sharedFixedCats.map((cat) => (
                 <div key={cat.id} className="flex items-center gap-3">
                   <span className="text-sm text-gray-700 dark:text-gray-300 flex-1">{cat.name}</span>
-                  <input
-                    type="number"
-                    step="1"
-                    min="0"
-                    value={cat.monthly_budget_usd ?? 0}
-                    onChange={(e) => updateCatBudget(cat.id, parseFloat(e.target.value) || 0)}
-                    className="w-24 px-2 py-1.5 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  />
+                  <div className="relative">
+                    <span className="absolute left-2 top-1/2 -translate-y-1/2 text-gray-400 text-sm">$</span>
+                    <input
+                      type="number"
+                      step="1"
+                      min="0"
+                      value={cat.monthly_budget_usd ?? 0}
+                      onChange={(e) => updateCatBudget(cat.id, parseFloat(e.target.value) || 0)}
+                      className="w-24 pl-6 pr-2 py-1.5 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    />
+                  </div>
                 </div>
               ))}
               {personalCats.map((cat) => (
                 <div key={cat.id} className="flex items-center gap-3">
                   <span className="text-sm text-gray-700 dark:text-gray-300 flex-1">{cat.name}</span>
-                  <input
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    value={cat.monthly_budget_usd ?? 0}
-                    onChange={(e) => updateCatBudget(cat.id, parseFloat(e.target.value) || 0)}
-                    className="w-24 px-2 py-1.5 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  />
+                  <div className="relative">
+                    <span className="absolute left-2 top-1/2 -translate-y-1/2 text-gray-400 text-sm">$</span>
+                    <input
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      value={cat.monthly_budget_usd ?? 0}
+                      onChange={(e) => updateCatBudget(cat.id, parseFloat(e.target.value) || 0)}
+                      className="w-24 pl-6 pr-2 py-1.5 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    />
+                  </div>
                 </div>
               ))}
             </div>
